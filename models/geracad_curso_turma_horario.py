@@ -2,11 +2,42 @@
 
 from odoo import models, fields, api, _
 from odoo.exceptions import ValidationError
-from datetime import datetime
+from datetime import datetime, timedelta
 
 import logging
 
 _logger = logging.getLogger(__name__)
+
+SEM_AULA_FIELDS = {
+    '0': 'sem_aula_segunda',
+    '1': 'sem_aula_terca',
+    '2': 'sem_aula_quarta',
+    '3': 'sem_aula_quinta',
+    '4': 'sem_aula_sexta',
+    '5': 'sem_aula_sabado',
+    '6': 'sem_aula_domingo',
+}
+
+DIAS_SEMANA = [
+    ('0', 'Segunda-feira'),
+    ('1', 'Terça-feira'),
+    ('2', 'Quarta-feira'),
+    ('3', 'Quinta-feira'),
+    ('4', 'Sexta-feira'),
+    ('5', 'Sábado'),
+    ('6', 'Domingo'),
+]
+
+# campo One2many (com domain por dia) usado pela form de cada dia
+DIA_LINHAS_FIELDS = {
+    '0': 'segunda_horarios_ids',
+    '1': 'terca_horarios_ids',
+    '2': 'quarta_horarios_ids',
+    '3': 'quinta_horarios_ids',
+    '4': 'sexta_horarios_ids',
+    '5': 'sabado_horarios_ids',
+    '6': 'domingo_horarios_ids',
+}
 
 
 class GeracadCursoTurmaHorario(models.Model):
@@ -141,7 +172,87 @@ class GeracadCursoTurmaHorario(models.Model):
         string='Observações',
         help="Observações adicionais sobre este horário"
     )
-    
+
+    # Dias da semana marcados explicitamente como sem aula
+    sem_aula_segunda = fields.Boolean(string='Segunda-feira', tracking=True)
+    sem_aula_terca = fields.Boolean(string='Terça-feira', tracking=True)
+    sem_aula_quarta = fields.Boolean(string='Quarta-feira', tracking=True)
+    sem_aula_quinta = fields.Boolean(string='Quinta-feira', tracking=True)
+    sem_aula_sexta = fields.Boolean(string='Sexta-feira', tracking=True)
+    sem_aula_sabado = fields.Boolean(string='Sábado', tracking=True)
+    sem_aula_domingo = fields.Boolean(string='Domingo', tracking=True)
+
+    aviso_dias_indefinidos = fields.Char(
+        string='Aviso de dias indefinidos',
+        compute='_compute_aviso_dias_indefinidos')
+
+    @api.depends(*(list(SEM_AULA_FIELDS.values())
+                   + [DIA_LINHAS_FIELDS[d] for d in ('0', '1', '2', '3', '4')]))
+    def _compute_aviso_dias_indefinidos(self):
+        nomes = dict(DIAS_SEMANA)
+        for rec in self:
+            avisos = []
+            for dia in ('0', '1', '2', '3', '4'):  # so segunda a sexta
+                if rec[SEM_AULA_FIELDS[dia]] or rec[DIA_LINHAS_FIELDS[dia]]:
+                    continue
+                avisos.append(_("%s sem aulas e sem marcação de folga") % nomes[dia])
+            rec.aviso_dias_indefinidos = "; ".join(avisos) if avisos else False
+
+    @api.constrains(*(list(SEM_AULA_FIELDS.values())
+                      + ['todos_horarios_ids']
+                      + list(DIA_LINHAS_FIELDS.values())))
+    def _check_sem_aula_sem_linhas(self):
+        nomes = dict(DIAS_SEMANA)
+        Linha = self.env['geracad.curso.turma.horario.linha']
+        for rec in self:
+            marcados = [d for d, f in SEM_AULA_FIELDS.items() if rec[f]]
+            if not marcados:
+                continue
+            com_aula = Linha.sudo().search([
+                ('horario_id', '=', rec.id),
+                ('dia_semana', 'in', marcados),
+            ], limit=1)
+            if com_aula:
+                raise ValidationError(_(
+                    "%s tem aulas cadastradas; não pode ser marcado como sem aula."
+                ) % nomes[com_aula.dia_semana])
+
+    def _estado_semana(self, data_ref):
+        """
+        Estado de cada dia da semana (segunda a domingo) que contém data_ref.
+        Prioridade: feriado > aula > sem_aula > a_definir.
+        Sábado e domingo só entram se tiverem linhas de aula.
+        """
+        self.ensure_one()
+        segunda = data_ref - timedelta(days=data_ref.weekday())
+        domingo = segunda + timedelta(days=6)
+        feriados = self.env['geracad.curso.feriado']._feriados_no_periodo(
+            self.company_id, self.curso_turma_id, segunda, domingo)
+        resultado = []
+        for dia, nome in DIAS_SEMANA:
+            linhas = self.todos_horarios_ids.filtered(
+                lambda l: l.dia_semana == dia).sorted('hora_inicio')
+            if dia in ('5', '6') and not linhas:
+                continue
+            data = segunda + timedelta(days=int(dia))
+            feriado = feriados.get(data) or False
+            if feriado:
+                estado = 'feriado'
+            elif linhas:
+                estado = 'aula'
+            elif self[SEM_AULA_FIELDS[dia]]:
+                estado = 'sem_aula'
+            else:
+                estado = 'a_definir'
+            resultado.append({
+                'dia': dia,
+                'nome': nome,
+                'data': data,
+                'estado': estado,
+                'feriado': feriado,
+                'linhas': linhas,
+            })
+        return resultado
 
     
 
@@ -258,6 +369,17 @@ class GeracadCursoTurmaHorarioLinha(models.Model):
                     }
                 }
   
+    @api.constrains('dia_semana', 'horario_id')
+    def _check_dia_sem_aula(self):
+        """Bloqueia aulas em dia marcado como sem aula no horário."""
+        nomes = dict(DIAS_SEMANA)
+        for rec in self:
+            campo = SEM_AULA_FIELDS.get(rec.dia_semana)
+            if campo and rec.horario_id and rec.horario_id[campo]:
+                raise ValidationError(_(
+                    "%s está marcado como sem aula; desmarque antes de cadastrar aulas nesse dia."
+                ) % nomes[rec.dia_semana])
+
     @api.constrains('hora_inicio', 'hora_termino')
     def _check_horarios(self):
         """

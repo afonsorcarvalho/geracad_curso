@@ -51,6 +51,11 @@
               </h1>
             </div>
             
+            <div class="alert alert-warning" role="alert"
+                 attrs="{'invisible': [('aviso_dias_indefinidos', '=', False)]}">
+              <field name="aviso_dias_indefinidos" readonly="1"/>
+            </div>
+
             <group>
               <group>
                 <field name="curso_turma_id" string="Turma do Curso" readonly="1"/>
@@ -64,6 +69,16 @@
               </group>
             </group>
             
+            <group string="Dias sem aula" name="dias_sem_aula" col="2">
+              <field name="sem_aula_segunda"/>
+              <field name="sem_aula_terca"/>
+              <field name="sem_aula_quarta"/>
+              <field name="sem_aula_quinta"/>
+              <field name="sem_aula_sexta"/>
+              <field name="sem_aula_sabado"/>
+              <field name="sem_aula_domingo"/>
+            </group>
+
             <!-- Campo One2many para as linhas de horários -->
             <notebook>
               <page string="Segunda-feira" name="segunda_horarios_linhas">
