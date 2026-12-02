@@ -335,27 +335,19 @@ class MatriculasPortal(CustomerPortal):
             ('curso_turma_id', '=', turma.id)
         ], order='id desc', limit=1)
         
-        # Agrupa os horários por dia da semana
-        dias_semana = {
-            '0': {'nome': 'Segunda-feira', 'horarios': []},
-            '1': {'nome': 'Terça-feira', 'horarios': []},
-            '2': {'nome': 'Quarta-feira', 'horarios': []},
-            '3': {'nome': 'Quinta-feira', 'horarios': []},
-            '4': {'nome': 'Sexta-feira', 'horarios': []},
-            '5': {'nome': 'Sábado', 'horarios': []},
-            '6': {'nome': 'Domingo', 'horarios': []},
-        }
-        
-        if horario and horario.todos_horarios_ids:
-            for linha in horario.todos_horarios_ids.sorted(lambda l: l.hora_inicio):
-                dias_semana[linha.dia_semana]['horarios'].append(linha)
-        
+        # Semana corrente (segunda a domingo) com feriados e dias sem aula
+        user_tz = request.env.user.with_context(
+            tz=request.env.user.tz or 'America/Fortaleza')
+        hoje = fields.Date.context_today(user_tz)
+        semana = horario.sudo()._estado_semana(hoje) if horario else []
+
         values = {
             'page_name': 'horario',
             'matricula': matricula,
             'turma': turma,
             'horario': horario,
-            'dias_semana': dias_semana,
+            'semana': semana,
+            'hoje': hoje,
         }
         
         return request.render('geracad_curso.portal_matricula_horario_template', values)

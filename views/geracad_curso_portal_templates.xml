@@ -394,21 +394,32 @@
             <!-- Grid de Horários por Dia da Semana -->
             <t t-if="horario and horario.todos_horarios_ids">
                 <div class="row">
-                    <t t-foreach="dias_semana.items()" t-as="dia_item">
-                        <t t-set="dia_codigo" t-value="dia_item[0]"/>
-                        <t t-set="dia_info" t-value="dia_item[1]"/>
-                        
-                        <t t-if="dia_info['horarios']">
-                            <div class="col-lg-6 col-xl-4 mb-4">
-                                <div class="card h-100">
-                                    <div class="card-header bg-info text-white">
-                                        <h5 class="mb-0">
+                    <t t-foreach="semana" t-as="dia_info">
+                        <t t-set="eh_hoje" t-value="dia_info['data'] == hoje"/>
+                        <t t-set="estado" t-value="dia_info['estado']"/>
+                        <div class="col-lg-6 col-xl-4 mb-4">
+                            <div t-attf-class="card h-100 #{'border-danger' if estado == 'feriado' else ''} #{'border-primary shadow-sm' if eh_hoje and estado != 'feriado' else ''}">
+                                <div t-attf-class="card-header #{'bg-danger' if estado == 'feriado' else 'bg-info'} text-white">
+                                    <h5 class="mb-0 d-flex justify-content-between align-items-center">
+                                        <span>
                                             <i class="fa fa-clock-o"/> <t t-esc="dia_info['nome']"/>
-                                        </h5>
+                                        </span>
+                                        <span>
+                                            <t t-if="eh_hoje"><span class="badge badge-light mr-1">Hoje</span></t>
+                                            <small t-esc="dia_info['data'].strftime('%d/%m')"/>
+                                        </span>
+                                    </h5>
+                                </div>
+                                <t t-if="estado == 'feriado'">
+                                    <div class="card-body">
+                                        <span class="badge badge-danger">FERIADO</span>
+                                        <p class="mb-0 mt-2 font-weight-bold" t-esc="dia_info['feriado'].name"/>
                                     </div>
+                                </t>
+                                <t t-elif="estado == 'aula'">
                                     <div class="card-body p-0">
                                         <div class="list-group list-group-flush">
-                                            <t t-foreach="dia_info['horarios']" t-as="horario_linha">
+                                            <t t-foreach="dia_info['linhas']" t-as="horario_linha">
                                                 <div class="list-group-item">
                                                     <div class="d-flex w-100 justify-content-between align-items-center">
                                                         <h6 class="mb-1">
@@ -434,9 +445,19 @@
                                             </t>
                                         </div>
                                     </div>
-                                </div>
+                                </t>
+                                <t t-elif="estado == 'sem_aula'">
+                                    <div class="card-body">
+                                        <p class="mb-0 text-muted">Sem aula</p>
+                                    </div>
+                                </t>
+                                <t t-else="">
+                                    <div class="card-body">
+                                        <p class="mb-0 text-warning">Horário a definir — procure a secretaria</p>
+                                    </div>
+                                </t>
                             </div>
-                        </t>
+                        </div>
                     </t>
                 </div>
             </t>
