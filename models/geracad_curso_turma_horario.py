@@ -226,8 +226,9 @@ class GeracadCursoTurmaHorario(models.Model):
         self.ensure_one()
         segunda = data_ref - timedelta(days=data_ref.weekday())
         domingo = segunda + timedelta(days=6)
+        company = self.curso_turma_id.company_id or self.company_id
         feriados = self.env['geracad.curso.feriado']._feriados_no_periodo(
-            self.company_id, self.curso_turma_id, segunda, domingo)
+            company, self.curso_turma_id, segunda, domingo)
         resultado = []
         for dia, nome in DIAS_SEMANA:
             linhas = self.todos_horarios_ids.filtered(

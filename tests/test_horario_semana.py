@@ -150,3 +150,14 @@ class TestHorarioSemana(FeriadoCommon):
             'curso_turma_id': self.outra_turma.id,
         })
         self.assertNotEqual(self._estado('2')['estado'], 'feriado')
+
+    def test_feriado_usa_company_da_turma_e_nao_do_horario(self):
+        self.horario.company_id = self.outra_company
+        self._feriado('Feriado da unidade da turma', date(2027, 12, 8))
+        self.env['geracad.curso.feriado'].create({
+            'name': 'Feriado da unidade do horario',
+            'data_inicio': date(2027, 12, 9),
+            'company_id': self.outra_company.id,
+        })
+        self.assertEqual(self._estado('2')['estado'], 'feriado')
+        self.assertNotEqual(self._estado('3')['estado'], 'feriado')

@@ -81,8 +81,11 @@ class ImportarFeriadosWizard(models.TransientModel):
         Feriado = self.env['geracad.curso.feriado']
         criados = 0
         existentes = 0
+        sem_estado = []
         for company in self.company_ids:
             uf = company.state_id.code
+            if not uf:
+                sem_estado.append(company.name)
             for data, nome, tipo in coletar_feriados_oficiais(self.ano, uf):
                 coberto = Feriado.sudo().search([
                     ('company_id', '=', company.id),
@@ -104,12 +107,20 @@ class ImportarFeriadosWizard(models.TransientModel):
                 })
                 criados += 1
 
+        message = _('%d feriados importados, %d já existiam') % (criados, existentes)
+        if sem_estado:
+            message += _(' (sem estado cadastrado: %s; só feriados nacionais)') % (
+                ', '.join(sem_estado))
+
+        acao_lista = self.env.ref(
+            'geracad_curso.geracad_curso_feriado_action_window').read()[0]
         return {
             'type': 'ir.actions.client',
             'tag': 'display_notification',
             'params': {
                 'type': 'success',
-                'message': _('%d feriados importados, %d já existiam') % (criados, existentes),
+                'message': message,
                 'sticky': False,
+                'next': acao_lista,
             },
         }

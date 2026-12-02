@@ -61,6 +61,9 @@ class TestImportarFeriados(FeriadoCommon):
         self.assertFalse(acao['params']['sticky'])
         self.assertEqual(
             acao['params']['message'], '10 feriados importados, 1 já existiam')
+        proximo = acao['params']['next']
+        self.assertEqual(proximo['type'], 'ir.actions.act_window')
+        self.assertEqual(proximo['res_model'], 'geracad.curso.feriado')
         wizard.action_importar()
         importados = Feriado.search([
             ('company_id', '=', self.company.id),
@@ -73,6 +76,19 @@ class TestImportarFeriados(FeriadoCommon):
         self.assertFalse(importados.filtered('curso_turma_id'))
         self.assertEqual(recesso.data_fim, date(2027, 12, 31))
         self.assertEqual(recesso.data_inicio, date(2027, 12, 20))
+
+    def test_importar_avisa_unidade_sem_estado(self):
+        self.company.state_id = False
+        wizard = self.env['geracad.curso.feriado.importar.wizard'].create({
+            'ano': 2027,
+            'company_ids': [(6, 0, self.company.ids)],
+        })
+        acao = wizard.action_importar()
+        self.assertEqual(
+            acao['params']['message'],
+            '10 feriados importados, 0 já existiam '
+            '(sem estado cadastrado: Unidade Teste Feriado A; '
+            'só feriados nacionais)')
 
     def test_sem_biblioteca(self):
         wizard = self.env['geracad.curso.feriado.importar.wizard'].create({

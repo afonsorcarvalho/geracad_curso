@@ -10,7 +10,7 @@
                     Dias já cobertos por um feriado ou recesso da unidade são ignorados.
                 </div>
                 <group>
-                    <field name="ano"/>
+                    <field name="ano" options="{'format': false}"/>
                     <field name="company_ids" widget="many2many_tags"
                            options="{'no_create': True}"/>
                 </group>
