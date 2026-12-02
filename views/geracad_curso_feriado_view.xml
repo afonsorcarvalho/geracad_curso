@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+  <data>
+
+    <!-- Lista editável de feriados -->
+    <record model="ir.ui.view" id="geracad_curso_feriado_list">
+      <field name="name">geracad.curso.feriado.list</field>
+      <field name="model">geracad.curso.feriado</field>
+      <field name="arch" type="xml">
+        <tree string="Feriados" editable="top">
+          <field name="name" />
+          <field name="data_inicio" />
+          <field name="data_fim" />
+          <field name="tipo" />
+          <field name="company_id" groups="base.group_multi_company" options="{'no_create': True}" />
+          <field name="curso_turma_id" options="{'no_create': True}" domain="[('company_id', '=', company_id)]" />
+          <field name="origem" readonly="1" />
+        </tree>
+      </field>
+    </record>
+
+    <!-- Formulário de feriado -->
+    <record model="ir.ui.view" id="geracad_curso_feriado_form">
+      <field name="name">geracad.curso.feriado.form</field>
+      <field name="model">geracad.curso.feriado</field>
+      <field name="arch" type="xml">
+        <form string="Feriado">
+          <sheet>
+            <group>
+              <group>
+                <field name="name" />
+                <field name="tipo" />
+                <field name="origem" readonly="1" />
+              </group>
+              <group>
+                <field name="data_inicio" />
+                <field name="data_fim" />
+                <field name="company_id" groups="base.group_multi_company" options="{'no_create': True}" />
+                <field name="curso_turma_id" options="{'no_create': True}" domain="[('company_id', '=', company_id)]" />
+              </group>
+            </group>
+          </sheet>
+        </form>
+      </field>
+    </record>
+
+    <!-- Busca de feriados -->
+    <record model="ir.ui.view" id="geracad_curso_feriado_search">
+      <field name="name">geracad.curso.feriado.search</field>
+      <field name="model">geracad.curso.feriado</field>
+      <field name="arch" type="xml">
+        <search string="Buscar Feriados">
+          <field name="name" />
+          <field name="curso_turma_id" />
+          <field name="company_id" groups="base.group_multi_company" />
+
+          <filter string="Este ano" name="este_ano"
+                  domain="[('data_inicio', '&gt;=', context_today().strftime('%Y-01-01')), ('data_inicio', '&lt;=', context_today().strftime('%Y-12-31'))]" />
+          <separator />
+          <filter string="Nacional" name="tipo_nacional" domain="[('tipo', '=', 'nacional')]" />
+          <filter string="Estadual" name="tipo_estadual" domain="[('tipo', '=', 'estadual')]" />
+          <filter string="Municipal" name="tipo_municipal" domain="[('tipo', '=', 'municipal')]" />
+          <filter string="Recesso" name="tipo_recesso" domain="[('tipo', '=', 'recesso')]" />
+          <filter string="Outro" name="tipo_outro" domain="[('tipo', '=', 'outro')]" />
+
+          <group expand="0" string="Agrupar Por">
+            <filter string="Unidade" name="group_unidade" context="{'group_by': 'company_id'}" groups="base.group_multi_company" />
+            <filter string="Tipo" name="group_tipo" context="{'group_by': 'tipo'}" />
+            <filter string="Mês" name="group_mes" context="{'group_by': 'data_inicio:month'}" />
+          </group>
+        </search>
+      </field>
+    </record>
+
+    <record model="ir.actions.act_window" id="geracad_curso_feriado_action_window">
+      <field name="name">Feriados</field>
+      <field name="res_model">geracad.curso.feriado</field>
+      <field name="view_mode">tree,form</field>
+      <field name="context">{'search_default_este_ano': 1}</field>
+      <field name="help" type="html">
+        <p class="o_view_nocontent_smiling_face">Nenhum feriado cadastrado</p>
+        <p>Cadastre feriados e recessos da unidade ou de uma turma específica.</p>
+      </field>
+    </record>
+
+    <menuitem name="Feriados" id="geracad_curso.menu_feriados" parent="geracad_curso.configuracao"
+              action="geracad_curso_feriado_action_window" sequence="7" />
+
+  </data>
+</odoo>

@@ -16,3 +16,4 @@ from . import geracad_curso_nota_disciplina_aproveitamento
 from . import geracad_curso_contrato
 from . import geracad_curso_financeiro_parcelas
 from . import geracad_curso_nota_disciplina_historico_final
+from . import geracad_curso_feriado
