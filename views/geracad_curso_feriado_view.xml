@@ -12,6 +12,7 @@
           <field name="data_inicio" />
           <field name="data_fim" />
           <field name="tipo" />
+          <field name="company_id" invisible="1" />
           <field name="company_id" groups="base.group_multi_company" options="{'no_create': True}" />
           <field name="curso_turma_id" options="{'no_create': True}" domain="[('company_id', '=', company_id)]" />
           <field name="origem" readonly="1" />
@@ -35,6 +36,7 @@
               <group>
                 <field name="data_inicio" />
                 <field name="data_fim" />
+                <field name="company_id" invisible="1" />
                 <field name="company_id" groups="base.group_multi_company" options="{'no_create': True}" />
                 <field name="curso_turma_id" options="{'no_create': True}" domain="[('company_id', '=', company_id)]" />
               </group>

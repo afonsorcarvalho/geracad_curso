@@ -31,6 +31,11 @@ class TestFeriado(FeriadoCommon):
         with self.assertRaises(ValidationError):
             self._feriado('Natal', date(2027, 12, 25))
 
+    def test_sobreposicao_ordem_inversa_bloqueia(self):
+        self._feriado('Natal', date(2027, 12, 25))
+        with self.assertRaises(ValidationError):
+            self._feriado('Recesso', date(2027, 12, 20), date(2027, 12, 31), tipo='recesso')
+
     def test_sobreposicao_permitida_turma_vs_unidade_e_outra_unidade(self):
         self._feriado('Recesso', date(2027, 12, 20), date(2028, 1, 5), tipo='recesso')
         self._feriado('Natal turma', date(2027, 12, 25), turma=self.turma)
