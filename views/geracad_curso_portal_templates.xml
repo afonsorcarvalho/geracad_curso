@@ -453,7 +453,9 @@
                                 </t>
                                 <t t-else="">
                                     <div class="card-body">
-                                        <p class="mb-0 text-warning">Horário a definir — procure a secretaria</p>
+                                        <div class="alert alert-warning mb-0">
+                                            <i class="fa fa-exclamation-triangle"/> Horário a definir — procure a secretaria
+                                        </div>
                                     </div>
                                 </t>
                             </div>
