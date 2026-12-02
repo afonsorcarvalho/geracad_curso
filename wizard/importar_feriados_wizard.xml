@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_importar_feriados_wizard_form" model="ir.ui.view">
+        <field name="name">geracad.curso.feriado.importar.wizard.form</field>
+        <field name="model">geracad.curso.feriado.importar.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Importar feriados do ano">
+                <div class="alert alert-info" role="alert">
+                    Importa os feriados nacionais e estaduais (conforme o estado de cada unidade).
+                    Dias já cobertos por um feriado ou recesso da unidade são ignorados.
+                </div>
+                <group>
+                    <field name="ano"/>
+                    <field name="company_ids" widget="many2many_tags"
+                           options="{'no_create': True}"/>
+                </group>
+                <footer>
+                    <button string="Importar" name="action_importar" type="object"
+                            class="btn-primary"/>
+                    <button string="Cancelar" class="btn-secondary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_importar_feriados_wizard" model="ir.actions.act_window">
+        <field name="name">Importar feriados do ano</field>
+        <field name="res_model">geracad.curso.feriado.importar.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="view_id" ref="view_importar_feriados_wizard_form"/>
+        <field name="target">new</field>
+    </record>
+
+    <menuitem name="Importar feriados do ano"
+              id="geracad_curso.menu_importar_feriados"
+              parent="geracad_curso.configuracao"
+              action="action_importar_feriados_wizard"
+              sequence="8"
+              groups="geracad_curso.group_geracad_curso_secretaria,geracad_curso.group_geracad_curso_administrator,base.group_system"/>
+</odoo>

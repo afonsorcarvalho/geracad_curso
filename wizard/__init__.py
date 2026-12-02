@@ -14,3 +14,4 @@ from . import copiar_grade_wizard
 
 
 
+from . import importar_feriados_wizard
